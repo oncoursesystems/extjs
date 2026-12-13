@@ -15,6 +15,8 @@ node scripts/npm/pack.mjs
 
 The script copies the classic toolkit files into `dist/npm/package`, writes the package manifest there, and runs `npm pack`. `npm pack` writes the tarball to `dist/npm`. The package version is `version.release` from `version.properties`, for example `8.0.0`. The full build number, such as `8.0.0.43`, stays in `version.properties` inside the package and in the package description.
 
+Pull requests that touch the SDK or the packaging script run the same script in `.github/workflows/npm-pack.yml`, so a missing path fails the pull request before a release can publish it.
+
 ### Cut a release
 
 Publish one GitHub release. That release builds the image and publishes the npm package from the same commit.
@@ -26,7 +28,7 @@ Publish one GitHub release. That release builds the image and publishes the npm 
 
 `npm-publish.yml` fails when the release tag matches neither version. It skips the publish when that npm version already exists. You can also start the workflow from the **Actions** tab, for example to publish a version whose release already exists.
 
-npm never accepts the same version twice, so a packaging fix that doesn't come with a new SDK needs a new patch version.
+npm never accepts the same version twice. A packaging fix goes out with the next SDK release, and consumers stay on the last good version until then.
 
 ### Give oncourse-systems read access
 
