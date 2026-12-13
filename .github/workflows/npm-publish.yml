@@ -1,0 +1,53 @@
+name: npm-publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: lts/*
+          registry-url: https://npm.pkg.github.com
+          scope: '@oncoursesystems'
+
+      - name: Check the release tag matches version.properties
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          release="$(sed -n 's/^version\.release=//p' version.properties)"
+          full="$(sed -n 's/^version\.full=//p' version.properties)"
+          if [ "$TAG" != "$release" ] && [ "$TAG" != "$full" ]; then
+            echo "::error::Release tag $TAG does not match version.properties (expected $release or $full)"
+            exit 1
+          fi
+
+      - name: Pack
+        id: pack
+        run: node scripts/npm/pack.mjs
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ steps.pack.outputs.name }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TGZ: ${{ steps.pack.outputs.tgz }}
+        run: |
+          published="$(npm view "$NAME@$VERSION" version 2>/dev/null || true)"
+          if [ "$published" = "$VERSION" ]; then
+            echo "::notice::$NAME@$VERSION is already published, skipping"
+            exit 0
+          fi
+          npm publish "$TGZ"
