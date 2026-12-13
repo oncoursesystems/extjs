@@ -50,4 +50,4 @@ jobs:
             echo "::notice::$NAME@$VERSION is already published, skipping"
             exit 0
           fi
-          npm publish "$TGZ" --tag latest
+          npm publish "$TGZ"

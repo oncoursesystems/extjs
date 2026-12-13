@@ -40,13 +40,18 @@ const PATHS = [
 
 function readVersion() {
   const properties = readFileSync(join(ROOT, 'version.properties'), 'utf8');
-  const full = properties.match(/^version\.full=(.*)$/m)?.[1].trim();
-  const parts = full?.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (!parts) {
-    throw new Error(`version.properties: expected version.full=major.minor.patch.build, got ${full}`);
+  const property = (key) => properties.match(new RegExp(`^${key.replaceAll('.', '\\.')}=(.*)$`, 'm'))?.[1].trim();
+  const full = property('version.full');
+  const release = property('version.release');
+  if (!full || !release) {
+    throw new Error(`version.properties: version.full (${full}) and version.release (${release}) are both required`);
   }
-  const [, major, minor, patch, build] = parts;
-  return { full, semver: `${major}.${minor}.${patch}-${build}` };
+  if (!/^\d+\.\d+\.\d+$/.test(release) || full.split('.').slice(0, 3).join('.') !== release) {
+    throw new Error(
+      `version.properties: version.release=${release} must be major.minor.patch and equal the first three parts of version.full=${full}`,
+    );
+  }
+  return { full, release };
 }
 
 const missing = PATHS.filter((path) => !existsSync(join(ROOT, path)));
@@ -64,7 +69,7 @@ for (const path of PATHS) {
 
 const manifest = {
   name: '@oncoursesystems/extjs',
-  version: version.semver,
+  version: version.release,
   description: `Sencha Ext JS ${version.full} SDK, classic toolkit: prebuilt framework and package builds, theme Sass and resources`,
   license: 'SEE LICENSE IN license.txt',
   repository: { type: 'git', url: 'https://github.com/oncoursesystems/extjs.git' },

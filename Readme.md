@@ -13,7 +13,7 @@ This repository holds the stock Sencha Ext JS SDK and builds two artifacts:
 node scripts/npm/pack.mjs
 ```
 
-The script copies the classic toolkit files into `dist/npm/package`, writes the package manifest there, and runs `npm pack`. `npm pack` writes the tarball to `dist/npm`. The script builds the package version from `version.full` in `version.properties`. For example, `8.0.0.43` becomes `8.0.0-43`.
+The script copies the classic toolkit files into `dist/npm/package`, writes the package manifest there, and runs `npm pack`. `npm pack` writes the tarball to `dist/npm`. The package version is `version.release` from `version.properties`, for example `8.0.0`. The full build number, such as `8.0.0.43`, stays in `version.properties` inside the package and in the package description.
 
 ### Cut a release
 
@@ -26,7 +26,7 @@ Publish one GitHub release. That release builds the image and publishes the npm 
 
 `npm-publish.yml` fails when the release tag matches neither version. It skips the publish when that npm version already exists. You can also start the workflow from the **Actions** tab, for example to publish a version whose release already exists.
 
-npm versions are permanent. To fix a bad package without a new SDK version, delete that version on the package page, then run the workflow again.
+npm never accepts the same version twice, so a packaging fix that doesn't come with a new SDK needs a new patch version.
 
 ### Give oncourse-systems read access
 
