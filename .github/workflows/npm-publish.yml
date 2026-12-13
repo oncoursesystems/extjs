@@ -1,0 +1,52 @@
+name: npm-publish
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: lts/*
+          registry-url: https://npm.pkg.github.com
+          scope: '@oncoursesystems'
+
+      - name: Pack
+        id: pack
+        run: node scripts/npm/pack.mjs
+
+      - name: Check the tag matches version.properties
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version.properties (expected v$VERSION)"
+            exit 1
+          fi
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ steps.pack.outputs.name }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TGZ: ${{ steps.pack.outputs.tgz }}
+        run: |
+          published="$(npm view "$NAME@$VERSION" version 2>/dev/null || true)"
+          if [ "$published" = "$VERSION" ]; then
+            echo "::notice::$NAME@$VERSION is already published, skipping"
+            exit 0
+          fi
+          npm publish "$TGZ"
