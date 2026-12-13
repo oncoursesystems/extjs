@@ -3,7 +3,7 @@
 This repository holds the stock Sencha Ext JS SDK and builds two artifacts:
 
 - The Sencha Cmd image `ghcr.io/oncoursesystems/extjs`. `.github/workflows/cd.yml` builds it when a GitHub release is published.
-- The private npm package `@oncoursesystems/extjs` on GitHub Packages. `.github/workflows/npm-publish.yml` publishes it. The package holds only the classic toolkit, with the prebuilt framework and package builds, the theme Sass, and the resources.
+- The private npm package `@oncoursesystems/extjs` on GitHub Packages. `.github/workflows/npm-publish.yml` publishes it from the same release. The package holds only the classic toolkit, with the prebuilt framework and package builds, the theme Sass, and the resources.
 
 ## npm package
 
@@ -17,16 +17,16 @@ The script copies the classic toolkit files into `dist/npm/package`, writes the 
 
 ### Cut a release
 
-Push a tag that is `v` followed by the package version:
+Publish one GitHub release. That release builds the image and publishes the npm package from the same commit.
 
-```sh
-git tag v8.0.0-43
-git push origin v8.0.0-43
-```
+1. Merge the SDK update, including its `version.properties`.
+2. Create a release whose tag is `version.release` or `version.full` from `version.properties`, for example `8.1.0`.
+3. Attach the Sencha Cmd installer as `cmd-<tag>-linux-64-no_jre.zip`. `cd.yml` needs it to build the image.
+4. Publish the release.
 
-The workflow fails when the tag does not match `version.properties`. It skips the publish when that version already exists. You can also start the workflow from the **Actions** tab.
+`npm-publish.yml` fails when the release tag matches neither version. It skips the publish when that npm version already exists. You can also start the workflow from the **Actions** tab, for example to publish a version whose release already exists.
 
-Do not publish a GitHub release for the tag. A published release also starts the image build in `cd.yml`.
+npm versions are permanent. To fix a bad package without a new SDK version, delete that version on the package page, then run the workflow again.
 
 ### Give oncourse-systems read access
 

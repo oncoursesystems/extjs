@@ -1,10 +1,9 @@
 name: npm-publish
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
 
 permissions: {}
 
@@ -23,19 +22,21 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: '@oncoursesystems'
 
+      - name: Check the release tag matches version.properties
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          release="$(sed -n 's/^version\.release=//p' version.properties)"
+          full="$(sed -n 's/^version\.full=//p' version.properties)"
+          if [ "$TAG" != "$release" ] && [ "$TAG" != "$full" ]; then
+            echo "::error::Release tag $TAG does not match version.properties (expected $release or $full)"
+            exit 1
+          fi
+
       - name: Pack
         id: pack
         run: node scripts/npm/pack.mjs
-
-      - name: Check the tag matches version.properties
-        if: github.ref_type == 'tag'
-        env:
-          VERSION: ${{ steps.pack.outputs.version }}
-        run: |
-          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match version.properties (expected v$VERSION)"
-            exit 1
-          fi
 
       - name: Publish
         env:
